@@ -31,8 +31,29 @@ class WorkoutRemindersRepository @Inject constructor(
         }
     }
 
+    suspend fun rearmWorkoutReminder(reminderId: Int) {
+        val reminders = getWorkoutReminders()
+        val index = reminderId - WORKOUT_REMINDER_ID_BASE
+        val reminder = reminders.getOrNull(index) ?: return
+
+        if (!reminder.enabled || reminder.days.isEmpty()) {
+            return
+        }
+
+        val triggerTime = calculateNotificationTime(reminder) ?: return
+        val title = context.getString(R.string.workout_reminder_notification_title)
+        val body = context.getString(R.string.workout_reminder_notification_body, reminder.time)
+
+        alarmScheduler.scheduleAlarm(
+            reminderId = reminderId,
+            triggerAtMillis = triggerTime,
+            title = title,
+            body = body
+        )
+    }
+
     private var previousScheduledCount = 0
-    private fun updateAlarms(reminders: List<Reminder>) {
+    private suspend fun updateAlarms(reminders: List<Reminder>) {
         // cancel leftover alarm IDs if reminders were deleted so old alarms don't linger
         if (previousScheduledCount > reminders.size) {
             for (i in reminders.size until previousScheduledCount) {
@@ -123,6 +144,6 @@ class WorkoutRemindersRepository @Inject constructor(
     }
 
     companion object {
-        private const val WORKOUT_REMINDER_ID_BASE = 5000
+        const val WORKOUT_REMINDER_ID_BASE = 5000
     }
 }
