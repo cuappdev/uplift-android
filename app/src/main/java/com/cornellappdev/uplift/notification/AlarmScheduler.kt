@@ -7,9 +7,8 @@ import android.content.Intent
 import com.cornellappdev.uplift.data.repositories.DatastoreRepository
 import com.cornellappdev.uplift.data.repositories.PreferencesKeys
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,7 +23,7 @@ class AlarmScheduler @Inject constructor(
     private val datastoreRepository: DatastoreRepository
 ) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-    private val schedulerScope = CoroutineScope(Dispatchers.IO)
+    private val alarmMutex = Mutex()
 
     private fun createPendingIntent(
         reminderId: Int,
@@ -45,7 +44,7 @@ class AlarmScheduler @Inject constructor(
     /**
      * Schedules an exact alarm that fires at [triggerAtMillis] and triggers [LocalReminderReceiver].
      */
-    fun scheduleAlarm(
+    suspend fun scheduleAlarm(
         reminderId: Int,
         triggerAtMillis: Long,
         title: String,
@@ -57,37 +56,36 @@ class AlarmScheduler @Inject constructor(
             putExtra(EXTRA_REMINDER_ID, reminderId)
         }
 
-        try {
-            alarmManager.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAtMillis,
-                pendingIntent
-            )
-            schedulerScope.launch {
-                trackAlarmId(reminderId)
-            }
-        } catch (e: SecurityException) {
-            // Fallback to inexact allow-while-idle if exact alarm permission is restricted by the OS
-            alarmManager.setAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                triggerAtMillis,
-                pendingIntent
-            )
-            schedulerScope.launch {
-                trackAlarmId(reminderId)
+        alarmMutex.withLock {
+            try {
+                alarmManager.setExactAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+                trackAlarmIdInternal(reminderId)
+            } catch (e: SecurityException) {
+                // Fallback to inexact allow-while-idle if exact alarm permission is restricted by the OS
+                alarmManager.setAndAllowWhileIdle(
+                    AlarmManager.RTC_WAKEUP,
+                    triggerAtMillis,
+                    pendingIntent
+                )
+                trackAlarmIdInternal(reminderId)
             }
         }
     }
 
+
     /**
      * Cancels a previously scheduled alarm matching [reminderId].
      */
-    fun cancelAlarm(reminderId: Int) {
+    suspend fun cancelAlarm(reminderId: Int) {
         val pendingIntent = createPendingIntent(reminderId)
         alarmManager.cancel(pendingIntent)
         pendingIntent.cancel()
-        schedulerScope.launch {
-            untrackAlarmId(reminderId)
+        alarmMutex.withLock {
+            untrackAlarmIdInternal(reminderId)
         }
     }
 
@@ -95,31 +93,27 @@ class AlarmScheduler @Inject constructor(
      * Cancels all scheduled local alarms on user logout.
      */
     suspend fun cancelAllAlarms() {
-        val activeIds: Set<String>? = datastoreRepository.getPreference(PreferencesKeys.ACTIVE_ALARM_IDS)
-        if (!activeIds.isNullOrEmpty()) {
-            for (idStr in activeIds) {
-                val reminderId = idStr.toIntOrNull() ?: continue
-                val intent = Intent(context, LocalReminderReceiver::class.java)
-                val pendingIntent = PendingIntent.getBroadcast(
-                    context,
-                    reminderId,
-                    intent,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                alarmManager.cancel(pendingIntent)
-                pendingIntent.cancel()
+        alarmMutex.withLock {
+            val activeIds: Set<String>? = datastoreRepository.getPreference(PreferencesKeys.ACTIVE_ALARM_IDS)
+            if (!activeIds.isNullOrEmpty()) {
+                for (idStr in activeIds) {
+                    val reminderId = idStr.toIntOrNull() ?: continue
+                    val pendingIntent = createPendingIntent(reminderId)
+                    alarmManager.cancel(pendingIntent)
+                    pendingIntent.cancel()
+                }
+                datastoreRepository.deletePreference(PreferencesKeys.ACTIVE_ALARM_IDS)
             }
-            datastoreRepository.deletePreference(PreferencesKeys.ACTIVE_ALARM_IDS)
         }
     }
 
-    private suspend fun trackAlarmId(reminderId: Int) {
+    private suspend fun trackAlarmIdInternal(reminderId: Int) {
         val currentSet = datastoreRepository.getPreference(PreferencesKeys.ACTIVE_ALARM_IDS) ?: emptySet()
         val updatedSet = currentSet + reminderId.toString()
         datastoreRepository.storePreference(PreferencesKeys.ACTIVE_ALARM_IDS, updatedSet)
     }
 
-    private suspend fun untrackAlarmId(reminderId: Int) {
+    private suspend fun untrackAlarmIdInternal(reminderId: Int) {
         val currentSet = datastoreRepository.getPreference(PreferencesKeys.ACTIVE_ALARM_IDS) ?: emptySet()
         val updatedSet = currentSet - reminderId.toString()
         if (updatedSet.isEmpty()) {
