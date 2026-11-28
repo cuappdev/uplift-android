@@ -17,7 +17,6 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class LocalReminderReceiver : BroadcastReceiver() {
-
     @Inject
     lateinit var notificationHelper: NotificationHelper
 
@@ -25,7 +24,6 @@ class LocalReminderReceiver : BroadcastReceiver() {
     lateinit var workoutRemindersRepository: WorkoutRemindersRepository
 
     override fun onReceive(context: Context, intent: Intent) {
-        // placeholders in case an intent arrives without a body
         val title = intent.getStringExtra(AlarmScheduler.EXTRA_TITLE) ?: "Uplift Reminder"
         val body = intent.getStringExtra(AlarmScheduler.EXTRA_BODY)
             ?: "It's time for your scheduled reminder!"
@@ -33,16 +31,20 @@ class LocalReminderReceiver : BroadcastReceiver() {
 
         notificationHelper.showNotification(title = title, body = body)
 
-        // Automatically re-arm workout reminders if they belong to the workout range (>= 5000)
-        if (reminderId >= WorkoutRemindersRepository.WORKOUT_REMINDER_ID_BASE) {
-            val pendingResult = goAsync()
-            CoroutineScope(Dispatchers.IO).launch {
-                try {
-                    workoutRemindersRepository.rearmWorkoutReminder(reminderId)
-                } finally {
-                    pendingResult.finish()
+        // automatically re-arm workout reminders if they belong to the workout range (>= 5000)
+        try {
+            if (reminderId >= WorkoutRemindersRepository.WORKOUT_REMINDER_ID_BASE) {
+                val pendingResult = goAsync()
+                CoroutineScope(Dispatchers.IO).launch {
+                    try {
+                        workoutRemindersRepository.rearmWorkoutReminder(reminderId)
+                    } finally {
+                        pendingResult.finish()
+                    }
                 }
             }
+        } catch (e: Exception) {
+
         }
     }
 }
