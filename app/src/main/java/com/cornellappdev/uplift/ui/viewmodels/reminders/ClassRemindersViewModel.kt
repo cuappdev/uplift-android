@@ -14,6 +14,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
@@ -42,6 +44,7 @@ class ClassRemindersViewModel @Inject constructor(
     // register.
     private val savesLock = Any()
     private val activeSaves = mutableListOf<Job>()
+    private val alarmMutex = Mutex()
 
     init {
         viewModelScope.launch {
@@ -128,7 +131,9 @@ class ClassRemindersViewModel @Inject constructor(
             withContext(NonCancellable) {
                 awaitActiveSaves()
                 if (currentState.toggledOn) {
-                    classRemindersRepository.scheduleClassReminder()
+                    alarmMutex.withLock {
+                        classRemindersRepository.scheduleClassReminder()
+                    }
                 }
             }
             rootNavigationRepository.navigateUp()
@@ -140,13 +145,19 @@ class ClassRemindersViewModel @Inject constructor(
         applyMutation { copy(toggledOn = toggledOn) }
         launchSave {
             classRemindersRepository.setToggle(toggledOn)
-            // Wait for any pending time/option edits before scheduling so the new alarm
-            // uses the latest saved information.
-            awaitActiveSaves()
-            if (toggledOn && !hasMinutesError) {
-                classRemindersRepository.scheduleClassReminder()
-            } else {
-                classRemindersRepository.cancelClassReminder()
+        }
+        viewModelScope.launch {
+            withContext(NonCancellable) {
+                // Wait for any pending time/option edits before scheduling so the new alarm
+                // uses the latest saved information.
+                awaitActiveSaves()
+                alarmMutex.withLock {
+                    if (toggledOn && !hasMinutesError) {
+                        classRemindersRepository.scheduleClassReminder()
+                    } else {
+                        classRemindersRepository.cancelClassReminder()
+                    }
+                }
             }
         }
     }
