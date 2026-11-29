@@ -28,14 +28,28 @@ class WorkoutRemindersRepository @Inject constructor(
         return dataStoreRepository.getWorkoutReminders()
     }
 
+    // pendingCancellationIds tracks workout alarm IDs removed in a save whose cancellation hasn't
+    // succeeded yet, so retries can still cancel them after DataStore has the new list.
+    private val pendingCancellationIds = mutableSetOf<Int>()
+
     suspend fun saveWorkoutReminders(reminders: List<Reminder>) {
         withContext(NonCancellable) {
             workoutMutex.withLock {
                 repositoryGeneration++
                 val previous = dataStoreRepository.getWorkoutReminders()
                 val withIds = assignIds(reminders, previous)
+                val newIds = withIds.map { it.id }.toSet()
+
+                // Record newly removed workout IDs before moving on/cancelling so any failure
+                // mid-loop retains the remaining IDs for future saves/retries.
+                previous
+                    .asSequence()
+                    .filter { it.id > WORKOUT_REMINDER_ID_BASE && it.id !in newIds }
+                    .forEach { pendingCancellationIds.add(it.id) }
+                pendingCancellationIds.removeAll(newIds)
+
                 dataStoreRepository.saveWorkoutReminders(withIds)
-                updateAlarmsInternal(previous, withIds)
+                updateAlarmsInternal(withIds)
             }
         }
     }
@@ -93,11 +107,14 @@ class WorkoutRemindersRepository @Inject constructor(
         }
     }
 
-    private suspend fun updateAlarmsInternal(previous: List<Reminder>, reminders: List<Reminder>) {
-        // cancel alarms for reminders that were removed
-        val newIds = reminders.map { it.id }.toSet()
-        previous.filter { it.id > WORKOUT_REMINDER_ID_BASE && it.id !in newIds }
-            .forEach { alarmScheduler.cancelAlarm(it.id) }
+    private suspend fun updateAlarmsInternal(reminders: List<Reminder>) {
+        // Retry cancelling any pending deleted IDs first; only clear each ID once
+        // cancelAlarm() succeeds without throwing.
+        val idsToCancel = pendingCancellationIds.toList()
+        for (id in idsToCancel) {
+            alarmScheduler.cancelAlarm(id)
+            pendingCancellationIds.remove(id)
+        }
 
         for (reminder in reminders) {
             val reminderId = reminder.id
