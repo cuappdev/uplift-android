@@ -2,16 +2,20 @@ package com.cornellappdev.uplift.ui.viewmodels.reminders
 
 import android.content.Context
 import android.content.Intent
+import android.provider.Settings
+import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.viewModelScope
 import com.cornellappdev.uplift.data.repositories.ClassRemindersRepository
 import com.cornellappdev.uplift.ui.nav.RootNavigationRepository
 import com.cornellappdev.uplift.ui.viewmodels.UpliftViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
-import android.provider.Settings
-import androidx.core.app.NotificationManagerCompat
 
 enum class ReminderTimeOption {
     THIRTY_MIN, SIXTY_MIN, CUSTOM
@@ -34,6 +38,11 @@ class ClassRemindersViewModel @Inject constructor(
     @ApplicationContext private val context: Context
 ) : UpliftViewModel<ClassRemindersUiState>(ClassRemindersUiState()) {
 
+    // Locks are needed so that rapid UI edits (hours, minutes, option, toggle) can safely
+    // register.
+    private val savesLock = Any()
+    private val activeSaves = mutableListOf<Job>()
+
     init {
         viewModelScope.launch {
             val toggledOn = classRemindersRepository.getToggle()
@@ -42,7 +51,11 @@ class ClassRemindersViewModel @Inject constructor(
             val minutes = classRemindersRepository.getMinutes()
 
             val option = try {
-                if (timeOptionStr != null) ReminderTimeOption.valueOf(timeOptionStr) else ReminderTimeOption.THIRTY_MIN
+                if (timeOptionStr != null) {
+                    ReminderTimeOption.valueOf(timeOptionStr)
+                } else {
+                    ReminderTimeOption.THIRTY_MIN
+                }
             } catch (_: Exception) {
                 ReminderTimeOption.THIRTY_MIN
             }
@@ -60,6 +73,33 @@ class ClassRemindersViewModel @Inject constructor(
                 )
             }
         }
+    }
+
+    // Launches a DataStore write; tracks its job until it's finished so that scheduling can wait
+    // for all latest UI values to be saved first.
+    private fun launchSave(block: suspend () -> Unit) {
+        lateinit var saveJob: Job
+        saveJob = viewModelScope.launch {
+            try {
+                block()
+            } finally {
+                synchronized(savesLock) {
+                    activeSaves.remove(saveJob)
+                }
+            }
+        }
+        synchronized(savesLock) {
+            activeSaves.add(saveJob)
+        }
+    }
+
+    // Waits for every currently running DataStore save to finish so `scheduleClassReminder()`
+    // does not read outdated values from storage
+    private suspend fun awaitActiveSaves() {
+        val snapshot = synchronized(savesLock) {
+            activeSaves.toList()
+        }
+        snapshot.joinAll()
     }
 
     fun onBack() {
@@ -83,8 +123,13 @@ class ClassRemindersViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            if (currentState.toggledOn) {
-                classRemindersRepository.scheduleClassReminder()
+            // Allows save and alarm scheduling non-cancellable even if the user
+            // leaves the app
+            withContext(NonCancellable) {
+                awaitActiveSaves()
+                if (currentState.toggledOn) {
+                    classRemindersRepository.scheduleClassReminder()
+                }
             }
             rootNavigationRepository.navigateUp()
         }
@@ -93,8 +138,11 @@ class ClassRemindersViewModel @Inject constructor(
     fun setToggle(toggledOn: Boolean) {
         val hasMinutesError = uiStateFlow.value.isMinutesError
         applyMutation { copy(toggledOn = toggledOn) }
-        viewModelScope.launch {
+        launchSave {
             classRemindersRepository.setToggle(toggledOn)
+            // Wait for any pending time/option edits before scheduling so the new alarm
+            // uses the latest saved information.
+            awaitActiveSaves()
             if (toggledOn && !hasMinutesError) {
                 classRemindersRepository.scheduleClassReminder()
             } else {
@@ -105,7 +153,7 @@ class ClassRemindersViewModel @Inject constructor(
 
     fun selectTimeOption(option: ReminderTimeOption) {
         applyMutation { copy(timeOption = option) }
-        viewModelScope.launch {
+        launchSave {
             classRemindersRepository.setTimeOption(option.name)
         }
     }
@@ -113,7 +161,7 @@ class ClassRemindersViewModel @Inject constructor(
     fun onHoursChanged(input: String) {
         if (input.all { it.isDigit() } && (input.length <= 2)) {
             applyMutation { copy(customHours = input) }
-            viewModelScope.launch {
+            launchSave {
                 classRemindersRepository.setHours(input)
             }
         }
@@ -125,10 +173,11 @@ class ClassRemindersViewModel @Inject constructor(
             val isError = (minutesInt != null) && (minutesInt > 59)
             applyMutation {
                 copy(
-                    customMinutes = input, isMinutesError = isError
+                    customMinutes = input,
+                    isMinutesError = isError
                 )
             }
-            viewModelScope.launch {
+            launchSave {
                 classRemindersRepository.setMinutes(input)
             }
         }
@@ -150,5 +199,4 @@ class ClassRemindersViewModel @Inject constructor(
     fun onDismissNotificationDialog() {
         applyMutation { copy(showNotificationDialog = false) }
     }
-
 }
