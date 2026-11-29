@@ -40,7 +40,8 @@ class WorkoutRemindersViewModel @Inject constructor(
                     sliderValue = sliderValue,
                     reminders = loadedReminders
                 )
-            }        }
+            }
+        }
     }
 
     fun onBack() {
