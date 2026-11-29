@@ -61,7 +61,16 @@ class WorkoutRemindersRepository @Inject constructor(
         // mutex to avoid overlap with saveWorkoutReminders()
         workoutMutex.withLock {
             val currentGen = repositoryGeneration
-            val reminders = getWorkoutReminders()
+
+            // If reading fails, throw the exception
+            // so the caller/receiver can retry rather than treating it as a deleted reminder.
+            val reminders = try {
+                dataStoreRepository.getWorkoutReminders()
+            } catch (e: Exception) {
+                throw e
+            }
+
+            // Only a successful read with no matching ID means the reminder was deleted.
             val reminder = reminders.firstOrNull { it.id == reminderId } ?: return
 
             if (!reminder.enabled || reminder.days.isEmpty()) {
