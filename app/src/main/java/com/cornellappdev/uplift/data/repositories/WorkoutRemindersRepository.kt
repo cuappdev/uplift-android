@@ -5,6 +5,10 @@ import com.cornellappdev.uplift.R
 import com.cornellappdev.uplift.ui.screens.reminders.Reminder
 import com.cornellappdev.uplift.util.AlarmScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -14,13 +18,25 @@ class WorkoutRemindersRepository @Inject constructor(
     private val alarmScheduler: AlarmScheduler,
     @ApplicationContext private val context: Context
 ) {
+    // only let one save or rearm run at a time
+    private val workoutMutex = Mutex()
+    // increments every time reminders are saved so any rearm in progress knows its data is old
+    private var repositoryGeneration = 0
+
     suspend fun getWorkoutReminders(): List<Reminder> {
         return dataStoreRepository.getWorkoutReminders()
     }
 
     suspend fun saveWorkoutReminders(reminders: List<Reminder>) {
-        dataStoreRepository.saveWorkoutReminders(reminders)
-        updateAlarms(reminders)
+        workoutMutex.withLock {
+            repositoryGeneration++
+            // NonCancellable stops Android from cutting this save/alarm update short
+            // if the user closes the screen mid-way.
+            withContext(NonCancellable) {
+                dataStoreRepository.saveWorkoutReminders(reminders)
+                updateAlarmsInternal(reminders)
+            }
+        }
     }
 
     suspend fun getSliderValue(): Int {
@@ -32,42 +48,37 @@ class WorkoutRemindersRepository @Inject constructor(
     }
 
     suspend fun rearmWorkoutReminder(reminderId: Int) {
-        val reminders = getWorkoutReminders()
-        val index = reminderId - WORKOUT_REMINDER_ID_BASE
-        val reminder = reminders.getOrNull(index) ?: return
+        // mutex to avoid overlap with saveWorkoutReminders()
+        workoutMutex.withLock {
+            val currentGen = repositoryGeneration
+            val reminders = getWorkoutReminders()
+            val reminder = reminders.firstOrNull { it.generateStableId() == reminderId } ?: return
 
-        if (!reminder.enabled || reminder.days.isEmpty()) {
-            return
+            if (!reminder.enabled || reminder.days.isEmpty()) {
+                alarmScheduler.cancelAlarm(reminderId)
+                return
+            }
+
+            if (currentGen != repositoryGeneration) return
+
+            val triggerTime = calculateNotificationTime(reminder) ?: return
+            val title = context.getString(R.string.workout_reminder_notification_title)
+            val body = context.getString(R.string.workout_reminder_notification_body, reminder.time)
+
+            alarmScheduler.scheduleAlarm(
+                reminderId = reminderId,
+                triggerAtMillis = triggerTime,
+                title = title,
+                body = body
+            )
         }
-
-        val triggerTime = calculateNotificationTime(reminder) ?: return
-        val title = context.getString(R.string.workout_reminder_notification_title)
-        val body = context.getString(R.string.workout_reminder_notification_body, reminder.time)
-
-        alarmScheduler.scheduleAlarm(
-            reminderId = reminderId,
-            triggerAtMillis = triggerTime,
-            title = title,
-            body = body
-        )
     }
 
-    private var previousScheduledCount = 0
-    private suspend fun updateAlarms(reminders: List<Reminder>) {
-        // cancel leftover alarm IDs if reminders were deleted so old alarms don't linger
-        if (previousScheduledCount > reminders.size) {
-            for (i in reminders.size until previousScheduledCount) {
-                alarmScheduler.cancelAlarm(WORKOUT_REMINDER_ID_BASE + i)
-            }
-        }
-        previousScheduledCount = reminders.size
+    private suspend fun updateAlarmsInternal(reminders: List<Reminder>) {
+        for (reminder in reminders) {
+            val reminderId = reminder.generateStableId()
 
-        // each reminder gets a distinct alarm ID, starting at WORKOUT_REMINDER_ID_BASE (5000)
-        for (index in reminders.indices) {
-            val reminder = reminders[index]
-            val reminderId = WORKOUT_REMINDER_ID_BASE + index
-
-            // if the reminder is toggled off or has no days selected, cancel its alarm, skip to
+            // If the reminder is toggled off or has no days selected, cancel its alarm, skip to
             // the next reminder index without scheduling a new alarm.
             if (!reminder.enabled || reminder.days.isEmpty()) {
                 alarmScheduler.cancelAlarm(reminderId)
@@ -87,6 +98,12 @@ class WorkoutRemindersRepository @Inject constructor(
                 body = body
             )
         }
+    }
+
+    // Make a unique hash based off of time to avoid indices changing
+    private fun Reminder.generateStableId(): Int {
+        val key = "${time}_${days.sorted().joinToString()}"
+        return WORKOUT_REMINDER_ID_BASE + (key.hashCode() and 0x7FFFFFFF % 1000)
     }
 
     private fun calculateNotificationTime(reminder: Reminder): Long? {
