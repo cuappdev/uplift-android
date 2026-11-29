@@ -1,4 +1,4 @@
-package com.cornellappdev.uplift.util
+package com.cornellappdev.uplift.notification
 
 import android.content.BroadcastReceiver
 import android.content.Context
