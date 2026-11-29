@@ -30,7 +30,7 @@ import com.cornellappdev.uplift.SetWorkoutGoalsMutation
 import com.cornellappdev.uplift.UpdateProfilePhotoMutation
 import com.cornellappdev.uplift.data.mappers.toResult
 import com.cornellappdev.uplift.data.auth.SessionManager
-import com.cornellappdev.uplift.util.AlarmScheduler
+import com.cornellappdev.uplift.notification.AlarmScheduler
 import com.cornellappdev.uplift.fragment.UserFields
 import kotlinx.coroutines.flow.map;
 import kotlinx.coroutines.flow.firstOrNull

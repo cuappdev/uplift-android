@@ -43,7 +43,7 @@
             </intent-filter>
         </service>
         <receiver
-            android:name=".util.LocalReminderReceiver"
+            android:name=".notification.LocalReminderReceiver"
             android:exported="false" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
