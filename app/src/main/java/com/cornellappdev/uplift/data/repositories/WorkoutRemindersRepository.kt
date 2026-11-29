@@ -115,12 +115,6 @@ class WorkoutRemindersRepository @Inject constructor(
         }
     }
 
-    // Make a unique hash based off of time to avoid shifting indices (note: % 1000 can collide)
-    private fun Reminder.generateStableId(): Int {
-        val key = "${time}_${days.sorted().joinToString()}"
-        return WORKOUT_REMINDER_ID_BASE + (key.hashCode() and 0x7FFFFFFF % 1000)
-    }
-
     private fun calculateNotificationTime(reminder: Reminder): Long? {
         try { // try catch block for string splitting
             val userTimeInput = reminder.time.split(" ")

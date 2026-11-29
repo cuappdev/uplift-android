@@ -56,6 +56,7 @@ class ClassRemindersRepository @Inject constructor(
                 val minutes = getMinutes().toIntOrNull() ?: 0
                 (hours * 60 * 60 * 1000L) + (minutes * 60 * 1000L)
             }
+
             else -> 30 * 60 * 1000L
         }
 
