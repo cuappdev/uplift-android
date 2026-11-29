@@ -20,6 +20,7 @@ class WorkoutRemindersRepository @Inject constructor(
 ) {
     // only let one save or rearm run at a time
     private val workoutMutex = Mutex()
+
     // increments every time reminders are saved so any rearm in progress knows its data is old
     private var repositoryGeneration = 0
 
@@ -28,15 +29,24 @@ class WorkoutRemindersRepository @Inject constructor(
     }
 
     suspend fun saveWorkoutReminders(reminders: List<Reminder>) {
-        workoutMutex.withLock {
-            repositoryGeneration++
-            // NonCancellable stops Android from cutting this save/alarm update short
-            // if the user closes the screen mid-way.
-            withContext(NonCancellable) {
-                dataStoreRepository.saveWorkoutReminders(reminders)
-                updateAlarmsInternal(reminders)
+        withContext(NonCancellable) {
+            workoutMutex.withLock {
+                repositoryGeneration++
+                val previous = dataStoreRepository.getWorkoutReminders()
+                val withIds = assignIds(reminders, previous)
+                dataStoreRepository.saveWorkoutReminders(withIds)
+                updateAlarmsInternal(previous, withIds)
             }
         }
+    }
+
+    private fun assignIds(reminders: List<Reminder>, previous: List<Reminder>): List<Reminder> {
+        var next = maxOf(
+            WORKOUT_REMINDER_ID_BASE, // starting
+            reminders.maxOfOrNull { it.id } ?: 0, // highest ID in the new list
+            previous.maxOfOrNull { it.id } ?: 0 // highest ID in old list
+        ) + 1
+        return reminders.map { if (it.id > WORKOUT_REMINDER_ID_BASE) it else it.copy(id = next++) }
     }
 
     suspend fun getSliderValue(): Int {
@@ -52,7 +62,7 @@ class WorkoutRemindersRepository @Inject constructor(
         workoutMutex.withLock {
             val currentGen = repositoryGeneration
             val reminders = getWorkoutReminders()
-            val reminder = reminders.firstOrNull { it.generateStableId() == reminderId } ?: return
+            val reminder = reminders.firstOrNull { it.id == reminderId } ?: return
 
             if (!reminder.enabled || reminder.days.isEmpty()) {
                 alarmScheduler.cancelAlarm(reminderId)
@@ -74,9 +84,14 @@ class WorkoutRemindersRepository @Inject constructor(
         }
     }
 
-    private suspend fun updateAlarmsInternal(reminders: List<Reminder>) {
+    private suspend fun updateAlarmsInternal(previous: List<Reminder>, reminders: List<Reminder>) {
+        // cancel alarms for reminders that were removed
+        val newIds = reminders.map { it.id }.toSet()
+        previous.filter { it.id > WORKOUT_REMINDER_ID_BASE && it.id !in newIds }
+            .forEach { alarmScheduler.cancelAlarm(it.id) }
+
         for (reminder in reminders) {
-            val reminderId = reminder.generateStableId()
+            val reminderId = reminder.id
 
             // If the reminder is toggled off or has no days selected, cancel its alarm, skip to
             // the next reminder index without scheduling a new alarm.
@@ -100,7 +115,7 @@ class WorkoutRemindersRepository @Inject constructor(
         }
     }
 
-    // Make a unique hash based off of time to avoid indices changing
+    // Make a unique hash based off of time to avoid shifting indices (note: % 1000 can collide)
     private fun Reminder.generateStableId(): Int {
         val key = "${time}_${days.sorted().joinToString()}"
         return WORKOUT_REMINDER_ID_BASE + (key.hashCode() and 0x7FFFFFFF % 1000)
