@@ -44,6 +44,7 @@ import com.cornellappdev.uplift.util.montserratFamily
  * @return Reminder data class
  */
 data class Reminder(
+    val id: Int = 0,
     val time: String,
     val days: Set<String>,
     val enabled: Boolean
