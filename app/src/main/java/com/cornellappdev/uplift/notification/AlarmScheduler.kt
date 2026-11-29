@@ -18,6 +18,22 @@ class AlarmScheduler @Inject constructor(
 ) {
     private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
+    private fun createPendingIntent(
+        reminderId: Int,
+        configureIntent: (Intent.() -> Unit)? = null // optional lambda
+    ): PendingIntent {
+        val intent = Intent(context, LocalReminderReceiver::class.java).apply {
+            configureIntent?.invoke(this)
+        }
+
+        return PendingIntent.getBroadcast(
+            context,
+            reminderId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+    }
+
     /**
      * Schedules an exact alarm that fires at [triggerAtMillis] and triggers [LocalReminderReceiver].
      */
@@ -27,18 +43,11 @@ class AlarmScheduler @Inject constructor(
         title: String,
         body: String
     ) {
-        val intent = Intent(context, LocalReminderReceiver::class.java).apply {
+        val pendingIntent = createPendingIntent(reminderId) {
             putExtra(EXTRA_TITLE, title)
             putExtra(EXTRA_BODY, body)
             putExtra(EXTRA_REMINDER_ID, reminderId)
         }
-
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            reminderId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
 
         try {
             alarmManager.setExactAndAllowWhileIdle(
@@ -55,13 +64,7 @@ class AlarmScheduler @Inject constructor(
      * Cancels a previously scheduled alarm matching [reminderId].
      */
     fun cancelAlarm(reminderId: Int) {
-        val intent = Intent(context, LocalReminderReceiver::class.java)
-        val pendingIntent = PendingIntent.getBroadcast(
-            context,
-            reminderId,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val pendingIntent = createPendingIntent(reminderId)
         alarmManager.cancel(pendingIntent)
     }
 
