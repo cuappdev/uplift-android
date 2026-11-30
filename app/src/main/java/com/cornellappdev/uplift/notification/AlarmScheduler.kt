@@ -4,6 +4,7 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import com.cornellappdev.uplift.data.repositories.DatastoreRepository
 import com.cornellappdev.uplift.data.repositories.PreferencesKeys
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -56,16 +57,34 @@ class AlarmScheduler @Inject constructor(
             putExtra(EXTRA_REMINDER_ID, reminderId)
         }
 
+        // On Android 12+ (API 31+), exact alarms can be restricted by the OS or revoked by the user
+        // in "Alarms & reminders" settings.
+        val canScheduleExact = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            alarmManager.canScheduleExactAlarms()
+        } else {
+            true
+        }
+
         alarmMutex.withLock {
-            try {
-                alarmManager.setExactAndAllowWhileIdle(
-                    AlarmManager.RTC_WAKEUP,
-                    triggerAtMillis,
-                    pendingIntent
-                )
-                trackAlarmIdInternal(reminderId)
-            } catch (e: SecurityException) {
-                // Fallback to inexact allow-while-idle if exact alarm permission is restricted by the OS
+            if (canScheduleExact) {
+                try {
+                    alarmManager.setExactAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                    trackAlarmIdInternal(reminderId)
+                } catch (_: SecurityException) {
+                    // Fallback to inexact notification if exact alarm permission is restricted
+                    // by the OS
+                    alarmManager.setAndAllowWhileIdle(
+                        AlarmManager.RTC_WAKEUP,
+                        triggerAtMillis,
+                        pendingIntent
+                    )
+                    trackAlarmIdInternal(reminderId)
+                }
+            } else {
                 alarmManager.setAndAllowWhileIdle(
                     AlarmManager.RTC_WAKEUP,
                     triggerAtMillis,
