@@ -2,7 +2,7 @@ package com.cornellappdev.uplift.data.repositories
 
 import android.content.Context
 import com.cornellappdev.uplift.R
-import com.cornellappdev.uplift.util.AlarmScheduler
+import com.cornellappdev.uplift.notification.AlarmScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
