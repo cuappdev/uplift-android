@@ -2,8 +2,8 @@ package com.cornellappdev.uplift.data.repositories
 
 import android.content.Context
 import com.cornellappdev.uplift.R
+import com.cornellappdev.uplift.notification.AlarmScheduler
 import com.cornellappdev.uplift.ui.screens.reminders.Reminder
-import com.cornellappdev.uplift.util.AlarmScheduler
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
