@@ -110,18 +110,52 @@ class AlarmScheduler @Inject constructor(
 
     /**
      * Cancels all scheduled local alarms on user logout.
+     * Retains any alarm IDs whose cancellation fails so a later cleanup attempt can retry them.
      */
     suspend fun cancelAllAlarms() {
         alarmMutex.withLock {
-            val activeIds: Set<String>? = datastoreRepository.getPreference(PreferencesKeys.ACTIVE_ALARM_IDS)
-            if (!activeIds.isNullOrEmpty()) {
-                for (idStr in activeIds) {
-                    val reminderId = idStr.toIntOrNull() ?: continue
+            val activeIds: Set<String>? = try {
+                datastoreRepository.getPreference(PreferencesKeys.ACTIVE_ALARM_IDS)
+            } catch (_: Exception) {
+                // Catching here lets cancelAllAlarms() return cleanly so signOut()
+                // can still clear the rest of the user's data.
+                return@withLock
+            }
+
+            if (activeIds.isNullOrEmpty()) {
+                try {
+                    datastoreRepository.deletePreference(PreferencesKeys.ACTIVE_ALARM_IDS)
+                } catch (_: Exception) {
+                }
+                return@withLock
+            }
+
+            val remainingIds = mutableSetOf<String>()
+            for (idStr in activeIds) {
+                val reminderId = idStr.toIntOrNull()
+                if (reminderId == null) {
+                    continue
+                }
+
+                try {
                     val pendingIntent = createPendingIntent(reminderId)
                     alarmManager.cancel(pendingIntent)
                     pendingIntent.cancel()
+                } catch (_: Exception) {
+                    // Keep this ID so a later cleanup attempt can retry canceling it.
+                    remainingIds.add(idStr)
                 }
-                datastoreRepository.deletePreference(PreferencesKeys.ACTIVE_ALARM_IDS)
+            }
+
+            try {
+                if (remainingIds.isEmpty()) {
+                    datastoreRepository.deletePreference(PreferencesKeys.ACTIVE_ALARM_IDS)
+                } else {
+                    datastoreRepository.storePreference(PreferencesKeys.ACTIVE_ALARM_IDS, remainingIds)
+                }
+            } catch (_: Exception) {
+                // Try to save any reminders that failed to cancel so we can retry later,
+                // without breaking logout if saving fails.
             }
         }
     }
