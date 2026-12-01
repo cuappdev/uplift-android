@@ -69,6 +69,7 @@ jobs:
           serviceAccountJson: service_account.json
           packageName: ${{ secrets.PACKAGE_NAME }}
           releaseFiles: "app/build/outputs/bundle/release/app-release.aab"
+          mappingFile: app/build/outputs/mapping/release/mapping.txt
           track: production
           whatsNewDirectory: whatsnew/
 
