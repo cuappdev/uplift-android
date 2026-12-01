@@ -26,7 +26,7 @@ accompanistPermissions = "0.37.3"
 shimmer = "1.5.0"
 playServicesLocation = "21.3.0"
 playServicesAuth = "21.3.0"
-googleId = "1.1.1"
+googleId = "1.2.1"
 firebaseBom = "35.2.0"
 kotlinxSerializationJson = "1.13.0"
 
