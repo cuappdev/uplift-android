@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -158,13 +159,13 @@ fun MainNavigationWrapper(
     @Composable
     fun isMainScreen(): Boolean {
         val navBackStackEntry by navController.currentBackStackEntryAsState()
-        val currentRoute = navBackStackEntry?.destination?.route
-        val mainRoutes = setOf(
-            UpliftRootRoute.Home::class.qualifiedName,
-            UpliftRootRoute.Classes::class.qualifiedName,
-            UpliftRootRoute.Profile::class.qualifiedName,
+        val currentDestination = navBackStackEntry?.destination ?: return false
+        val mainRoutes = listOf(
+            UpliftRootRoute.Home::class,
+            UpliftRootRoute.Classes::class,
+            UpliftRootRoute.Profile::class,
         )
-        return currentRoute in mainRoutes
+        return mainRoutes.any { currentDestination.hasRoute(it) }
     }
 
     Scaffold(bottomBar = {
@@ -177,7 +178,7 @@ fun MainNavigationWrapper(
                 items.forEach { screen ->
                     val selected =
                         currentDestination?.hierarchy?.any {
-                            it.route == screen.route::class.qualifiedName
+                            it.hasRoute(screen.route::class)
                         } == true
                     BottomNavigationItem(icon = {
                         Icon(
