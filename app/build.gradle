@@ -21,7 +21,7 @@ android {
         applicationId "com.cornellappdev.uplift"
         minSdk 28
         targetSdk 36
-        versionCode 21
+        versionCode 22
         versionName "1.8-profiles"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
@@ -49,7 +49,7 @@ android {
             buildConfigField("String", "GOOGLE_AUTH_CLIENT_ID", secretsProperties["GOOGLE_AUTH_CLIENT_ID"])
             buildConfigField("String", "BACKEND_URL", secretsProperties['PROD_ENDPOINT'])
             buildConfigField("boolean", "ONBOARDING_FLAG", "true")
-            buildConfigField("boolean", "CHECK_IN_FLAG", "false")
+            buildConfigField("boolean", "CHECK_IN_FLAG", "true")
         }
         debug {
             buildConfigField("String", "BACKEND_URL", secretsProperties['DEV_ENDPOINT'])
