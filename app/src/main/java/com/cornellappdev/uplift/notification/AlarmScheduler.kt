@@ -20,7 +20,7 @@ class AlarmScheduler @Inject constructor(
 
     private fun createPendingIntent(
         reminderId: Int,
-        configureIntent: (Intent.() -> Unit)? = null // optional lambda
+        configureIntent: (Intent.() -> Unit)? = null
     ): PendingIntent {
         val intent = Intent(context, LocalReminderReceiver::class.java).apply {
             configureIntent?.invoke(this)
