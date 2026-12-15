@@ -27,7 +27,7 @@ shimmer = "1.5.0"
 playServicesLocation = "21.4.0"
 playServicesAuth = "22.0.0"
 googleId = "1.2.1"
-firebaseBom = "35.2.0"
+firebaseBom = "35.3.0"
 kotlinxSerializationJson = "1.13.0"
 
 junit = "4.13.2"
