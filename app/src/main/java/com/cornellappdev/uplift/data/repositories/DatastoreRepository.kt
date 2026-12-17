@@ -81,7 +81,8 @@ class DatastoreRepository @Inject constructor(private val dataStore: DataStore<P
         return rawSet.mapNotNull { it.toReminder() }
     }
 
-    private fun Reminder.toStorageString(): String = "$time|${days.joinToString(",")}|$enabled"
+    private fun Reminder.toStorageString(): String =
+        "$time|${days.joinToString(",")}|$enabled|$id"
 
     private fun String.toReminder(): Reminder? {
         val parts = split("|")
@@ -89,7 +90,8 @@ class DatastoreRepository @Inject constructor(private val dataStore: DataStore<P
         val time = parts[0]
         val days = if (parts[1].isEmpty()) emptySet() else parts[1].split(",").toSet()
         val enabled = parts[2].toBooleanStrictOrNull() ?: true
-        return Reminder(time, days, enabled)
+        val id = parts.getOrNull(3)?.toIntOrNull() ?: 0
+        return Reminder(id = id, time = time, days = days, enabled = enabled)
     }
 
     /**
