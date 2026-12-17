@@ -38,7 +38,6 @@ import java.util.Calendar
 /**
  * The main screen for the "Classes" section of the app.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ClassScreen(
     openClass: (UpliftClass) -> Unit,

@@ -37,8 +37,7 @@ fun CheckInPrompt(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-        ) {
+        Column {
             Text(
                 text = "We see you're near a gym...",
                 style = AppTextStyles.BodySemibold,

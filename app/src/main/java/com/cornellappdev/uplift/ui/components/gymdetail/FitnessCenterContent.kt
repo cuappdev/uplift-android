@@ -10,9 +10,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import com.cornellappdev.uplift.data.models.gymdetail.GymEquipmentGroupInfo
-import com.cornellappdev.uplift.data.models.PopularTimes
 import com.cornellappdev.uplift.data.models.TimeOfDay
+import com.cornellappdev.uplift.data.models.gymdetail.GymEquipmentGroupInfo
 import com.cornellappdev.uplift.data.models.gymdetail.UpliftGym
 import com.cornellappdev.uplift.util.GRAY01
 import com.cornellappdev.uplift.util.isOpen

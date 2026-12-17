@@ -43,8 +43,8 @@ fun GymAmenitySection(amenities: List<GymFields.Amenity?>?) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             amenities.orEmpty().filterNotNull().filter { it.type.rawValue in amenityMap }
-                .map { amenity ->
-                    val (drawableId, amenityName) = amenityMap[amenity.type.rawValue] ?: return@map
+                .forEach { amenity ->
+                    val (drawableId, amenityName) = amenityMap[amenity.type.rawValue] ?: return@forEach
                     AmenityElement(
                         painter = painterResource(id = drawableId),
                         name = amenityName

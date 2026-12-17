@@ -42,5 +42,5 @@ fun CheckInComplete(
 @Preview(showBackground = true)
 @Composable
 private fun CheckInCompletePreview(){
-    CheckInComplete({})
+    CheckInComplete {}
 }

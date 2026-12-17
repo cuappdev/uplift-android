@@ -18,11 +18,7 @@ data class TimeInterval(
     }
 
     override fun equals(other: Any?): Boolean {
-        if (other !is TimeInterval) {
-            return false
-        }
-
-        return start == other.start && end == other.end
+        return other is TimeInterval && start == other.start && end == other.end
     }
 
     override fun hashCode(): Int {
@@ -65,7 +61,7 @@ data class TimeOfDay(
         val overlaps = (hour + (minute) / 60) / 12
 
         this.hour = newHour
-        this.minute = (minute) % 60
+        this.minute %= 60
         this.isAM = if ((overlaps % 2 == 0)) isAM else !isAM
     }
 
@@ -85,11 +81,7 @@ data class TimeOfDay(
     }
 
     override fun equals(other: Any?): Boolean {
-        if (other !is TimeOfDay) {
-            return false
-        }
-
-        return other.hour == hour && other.minute == minute && other.isAM == isAM
+        return other is TimeOfDay && other.hour == hour && other.minute == minute && other.isAM == isAM
     }
 
     override fun hashCode(): Int {

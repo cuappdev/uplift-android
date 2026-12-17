@@ -18,7 +18,7 @@ import java.util.Calendar
 import javax.inject.Inject
 @HiltViewModel
 class ClassesViewModel @Inject constructor(
-    private val upliftApiRepository: UpliftApiRepository
+    upliftApiRepository: UpliftApiRepository
 ) : ViewModel() {
     private val _selectedDay: MutableStateFlow<Int> = MutableStateFlow(0)
     val selectedDay = _selectedDay.asStateFlow()

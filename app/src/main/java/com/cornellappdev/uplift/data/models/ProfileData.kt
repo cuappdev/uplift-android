@@ -1,7 +1,5 @@
 package com.cornellappdev.uplift.data.models
 
-import android.net.Uri
-
 
 data class ProfileData(
     val name: String,

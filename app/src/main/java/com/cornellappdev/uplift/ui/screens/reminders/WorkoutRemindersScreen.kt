@@ -29,7 +29,6 @@ import com.cornellappdev.uplift.R
 import com.cornellappdev.uplift.ui.components.general.NotificationPermissionHandler
 import com.cornellappdev.uplift.ui.components.general.UpliftButton
 import com.cornellappdev.uplift.ui.components.general.UpliftTopBarWithBack
-import com.cornellappdev.uplift.ui.components.goalsetting.GoalSettingHeader
 import com.cornellappdev.uplift.ui.components.reminders.WorkoutReminders
 import com.cornellappdev.uplift.ui.components.reminders.goalsetting.DeleteDialog
 import com.cornellappdev.uplift.ui.viewmodels.reminders.WorkoutRemindersUiState

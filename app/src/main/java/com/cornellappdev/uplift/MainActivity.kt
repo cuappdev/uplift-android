@@ -1,6 +1,5 @@
 package com.cornellappdev.uplift
 
-import android.content.Context
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity

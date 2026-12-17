@@ -31,7 +31,7 @@ import com.cornellappdev.uplift.util.montserratFamily
 /**
  * @param onClick the callback that is called when the button is clicked
  * @param enabled whether the button is enabled
- * @param title the text displayed on the button
+ * @param text the text displayed on the button
  * @param width the width of the button
  * @param height the height of the button
  * @param fontSize the font size of the text on the button
