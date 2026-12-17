@@ -43,13 +43,13 @@ fun GymSwimmingSection(today: Int, gym: UpliftGym) {
             modifier = Modifier.fillMaxWidth()
         ) {
             if (swimmingInfo != null) {
-                for (swimmingTime in swimmingInfo.swimmingTimes) {
+                for ((time, womenOnly) in swimmingInfo.swimmingTimes) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(top = 7.dp)
                     ) {
                         Text(
-                            text = swimmingTime.time.toString(),
+                            text = time.toString(),
                             fontFamily = montserratFamily,
                             fontSize = 16.sp,
                             fontWeight = FontWeight(300),
@@ -58,7 +58,7 @@ fun GymSwimmingSection(today: Int, gym: UpliftGym) {
                             modifier = Modifier.padding(start = 8.dp),
                             color = PRIMARY_BLACK
                         )
-                        if (swimmingTime.womenOnly) {
+                        if (womenOnly) {
                             TimeFlag("women only")
                         }
                     }

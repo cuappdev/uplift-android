@@ -47,7 +47,6 @@ import com.cornellappdev.uplift.util.montserratFamily
  * @param onSliderValChange the callback when the slider value changes
  */
 @SuppressLint("UseOfNonLambdaOffsetOverload")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CapacityThreshold(
     sliderVal: Float = 0.5f,

@@ -21,7 +21,7 @@ import javax.inject.Inject
 /** A [ClassDetailViewModel] is a view model for ClassDetailScreen.*/
 @HiltViewModel
 class ClassDetailViewModel @Inject constructor(
-    private val upliftApiRepository: UpliftApiRepository
+    upliftApiRepository: UpliftApiRepository
 ) : ViewModel() {
     /**
      * A Stack containing all the previous classes seen, including the current class.

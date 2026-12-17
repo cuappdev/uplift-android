@@ -33,7 +33,7 @@ android {
     }
 
     buildTypes {
-        create("onboarding") {
+        register("onboarding") {
             buildConfigField("String", "BACKEND_URL", secretsProperties['DEV_ENDPOINT'])
             buildConfigField(
                     "String",
@@ -45,6 +45,7 @@ android {
         }
         release {
             minifyEnabled true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             ndk {
                 debugSymbolLevel 'SYMBOL_TABLE'

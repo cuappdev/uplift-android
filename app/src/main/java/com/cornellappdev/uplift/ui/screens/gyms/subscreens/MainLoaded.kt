@@ -78,7 +78,7 @@ import java.util.Calendar
 import java.util.GregorianCalendar
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterialApi::class)
+@OptIn(ExperimentalMaterialApi::class)
 @Composable
 fun MainLoaded(
     openGym: (UpliftGym) -> Unit,

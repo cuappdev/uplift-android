@@ -116,7 +116,7 @@ private fun ReminderItemCard(
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "$endTime",
+                text = endTime,
                 fontFamily = montserratFamily,
                 fontSize = 14.sp,
             )

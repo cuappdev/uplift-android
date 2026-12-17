@@ -91,8 +91,8 @@ private fun ProgressArc(
     isZero: Boolean,
     isComplete: Boolean
 ) {
-    val startAngle = 180f;
-    val maxSweepAngle = 180f;
+    val startAngle = 180f
+    val maxSweepAngle = 180f
     val gradientBrush =
         Brush.horizontalGradient(listOf(Color(0xFFFCF4A1), Color(0xFFFDB041), Color(0xFFFE8F13)))
     Canvas(modifier = Modifier.fillMaxSize()) {

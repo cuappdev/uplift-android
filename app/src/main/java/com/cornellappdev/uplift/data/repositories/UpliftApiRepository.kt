@@ -80,7 +80,7 @@ class UpliftApiRepository @Inject constructor(
                         it.exception?.let { e -> Log.e("query", e.stackTraceToString()) }
                         ApiResponse.Error
                     } else {
-                        ApiResponse.Success(gymList.map { query -> query.toUpliftGyms() }.flatten())
+                        ApiResponse.Success(gymList.flatMap { query -> query.toUpliftGyms() })
                     }
                 }
                 .catch {

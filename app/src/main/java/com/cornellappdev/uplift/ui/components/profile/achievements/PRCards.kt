@@ -243,7 +243,7 @@ private fun Modifier.onSwipeToRight(
                 awaitPointerEventScope {
                     horizontalDrag(awaitFirstDown().id) { change ->
                         val horizontalDragOffset = offsetX.value + change.positionChange().x
-                        launch {
+                        this@coroutineScope.launch {
                             offsetX.snapTo(horizontalDragOffset)
                         }
                         velocityTracker.addPosition(change.uptimeMillis, change.position)

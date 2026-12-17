@@ -61,7 +61,7 @@ fun EditReminderSection(
     var hour by remember { mutableIntStateOf(reminderTimeParams?.get(0)?.toInt() ?: 9) }
     var minute by remember { mutableStateOf(reminderTimeMinMeridian?.get(0) ?: "00") }
     var isAm by remember {
-        mutableStateOf(if (reminder != null) reminderTimeMinMeridian?.get(1) == "AM" else true)
+        mutableStateOf(reminder == null || reminderTimeMinMeridian?.get(1) == "AM")
     }
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),

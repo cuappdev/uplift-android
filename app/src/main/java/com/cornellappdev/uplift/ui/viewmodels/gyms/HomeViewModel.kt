@@ -71,7 +71,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun getHomeTitle(): String {
+    private fun getHomeTitle(): String {
         var title = getHomeDefaultTitleText()
         if (userInfoRepository.hasFirebaseUser()) {
             val name = userInfoRepository.getFirebaseUser()?.displayName ?: ""

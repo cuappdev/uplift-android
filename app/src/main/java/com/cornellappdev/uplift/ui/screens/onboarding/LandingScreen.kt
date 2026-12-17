@@ -42,7 +42,7 @@ fun LandingScreen() {
                 .align(Alignment.Center)
         )
 
-        Spacer(modifier = Modifier.height(387.dp));
+        Spacer(modifier = Modifier.height(387.dp))
 
         Image(
             painter = painterResource(id = R.drawable.ic_appdev_logo),

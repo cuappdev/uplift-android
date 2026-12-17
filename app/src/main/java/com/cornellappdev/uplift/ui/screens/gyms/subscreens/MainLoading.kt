@@ -24,7 +24,6 @@ import com.cornellappdev.uplift.ui.components.general.LoadingTopBar
 import com.cornellappdev.uplift.ui.components.general.LoadingPlaceholder
 import com.valentinilk.shimmer.Shimmer
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainLoading(shimmer: Shimmer) {
     val lazyListState = rememberLazyListState()

@@ -54,10 +54,10 @@ fun GymCourtSection(today: Int, court: CourtFacility) {
         }
         Spacer(modifier = Modifier.height(16.dp))
         if (!gymnasiumInfo.isNullOrEmpty()) {
-            for (interval in gymnasiumInfo) {
+            for ((time, type) in gymnasiumInfo) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = interval.time.toString(),
+                        text = time.toString(),
                         fontFamily = montserratFamily,
                         fontSize = 16.sp,
                         fontWeight = FontWeight(300),
@@ -66,7 +66,7 @@ fun GymCourtSection(today: Int, court: CourtFacility) {
                         color = PRIMARY_BLACK
                     )
                     Spacer(Modifier.width(8.dp))
-                    TimeFlag(interval.type)
+                    TimeFlag(type)
                 }
                 Spacer(Modifier.height(5.dp))
             }

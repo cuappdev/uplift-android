@@ -20,6 +20,7 @@ import com.cornellappdev.uplift.ui.viewmodels.profile.ConfettiViewModel
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Shape of a confetti particle used by [ConfettiBurst]
@@ -79,8 +80,6 @@ fun ConfettiBurst(
         return
     }
 
-    val rect = particleSpawningBounds
-
     var started by remember(uiState.showing) { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
@@ -98,9 +97,9 @@ fun ConfettiBurst(
     val particles = remember((uiState.showing)) {
         List(particleCount) {
             //spawn uniformly inside the rect bounds
-            val x = Random.nextFloat() * rect.width + rect.left
-            val y = Random.nextFloat() * rect.height + rect.top
-            val start: Offset = Offset(x,y)
+            val x = Random.nextFloat() * particleSpawningBounds.width + particleSpawningBounds.left
+            val y = Random.nextFloat() * particleSpawningBounds.height + particleSpawningBounds.top
+            val start = Offset(x,y)
             //angled straight up with a random right skew to look more natural
             val angle = ((-90f + Random.nextFloat() * 110f) * Math.PI / 180f).toFloat()
             //initial speed
@@ -125,7 +124,7 @@ fun ConfettiBurst(
 
 
     LaunchedEffect(Unit) {
-        delay(1300)
+        delay(1300.milliseconds)
         confettiViewModel.onAnimationFinished()
     }
 

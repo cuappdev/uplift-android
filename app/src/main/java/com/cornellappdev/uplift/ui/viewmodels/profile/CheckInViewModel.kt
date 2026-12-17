@@ -33,7 +33,6 @@ enum class CheckInMode {Prompt, Complete, Failed}
  * @param gymId the identifier of the nearest open gym (null if unknown or not applicable)
  * @param gymName the display name of the nearest/open gym
  * @param timeText a pre-formatted time string to display
- * @param showConfetti whether a confetti animation should be shown after a successful check-in
  */
 data class CheckInUiState(
     val showPopUp: Boolean = false,

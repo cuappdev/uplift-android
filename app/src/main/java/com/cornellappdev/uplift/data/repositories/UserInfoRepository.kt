@@ -1,4 +1,4 @@
-package com.cornellappdev.uplift.data.repositories;
+package com.cornellappdev.uplift.data.repositories
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -31,7 +31,7 @@ import com.cornellappdev.uplift.UpdateProfilePhotoMutation
 import com.cornellappdev.uplift.data.mappers.toResult
 import com.cornellappdev.uplift.data.auth.SessionManager
 import com.cornellappdev.uplift.fragment.UserFields
-import kotlinx.coroutines.flow.map;
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.firstOrNull
 import com.cornellappdev.uplift.data.models.UserInfo
 import com.google.firebase.auth.FirebaseAuth

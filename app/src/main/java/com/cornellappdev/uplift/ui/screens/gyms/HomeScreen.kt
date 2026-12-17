@@ -28,6 +28,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.valentinilk.shimmer.Shimmer
 import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The home page of Uplift.
@@ -58,7 +59,7 @@ fun HomeScreen(
     )
 
     LaunchedEffect(true) {
-        delay(1500L)
+        delay(1500L.milliseconds)
         locationPermissionState.launchMultiplePermissionRequest()
     }
 

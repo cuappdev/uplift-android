@@ -403,13 +403,10 @@ sealed class UpliftRootRoute {
     data object GoalsOnboarding : UpliftRootRoute()
 
     @Serializable
-    data object ClassReminder : UpliftRootRoute() {
-    }
+    data object ClassReminder : UpliftRootRoute()
 
     @Serializable
-    data object WorkoutReminders : UpliftRootRoute() {
-
-    }
+    data object WorkoutReminders : UpliftRootRoute()
 
     @Serializable
     data object CapacityReminders : UpliftRootRoute()

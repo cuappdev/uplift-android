@@ -28,8 +28,7 @@ fun FilteringScreen() {
     var isExpanded by remember { mutableStateOf(false) }
     var isExpandedInstructors by remember { mutableStateOf(false) }
 
-    Column(
-    ) {
+    Column {
         var newman by remember { mutableStateOf(false) }
         var noyes by remember { mutableStateOf(false) }
         var teagle by remember { mutableStateOf(false) }

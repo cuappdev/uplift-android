@@ -4,7 +4,6 @@ import android.location.Location
 import com.cornellappdev.uplift.data.models.TimeInterval
 import com.cornellappdev.uplift.data.models.TimeOfDay
 import com.cornellappdev.uplift.data.models.UpliftClass
-import com.cornellappdev.uplift.type.DayOfWeekGraphQLEnum
 import java.util.Calendar
 
 /**
@@ -31,12 +30,12 @@ fun getOverallTimeInterval(times: List<TimeInterval>): TimeInterval {
     var earliest = times[0].start
     var latest = times[0].end
 
-    for (time in times) {
-        if (time.start.compareTo(earliest) < 0) {
-            earliest = time.start
+    for ((start, end) in times) {
+        if (start.compareTo(earliest) < 0) {
+            earliest = start
         }
-        if (time.end.compareTo(latest) > 0) {
-            latest = time.end
+        if (end.compareTo(latest) > 0) {
+            latest = end
         }
     }
 
