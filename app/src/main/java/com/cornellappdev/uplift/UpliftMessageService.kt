@@ -4,7 +4,7 @@ import android.util.Log
 import com.cornellappdev.uplift.data.repositories.CapacityRemindersRepository
 import com.cornellappdev.uplift.data.repositories.DatastoreRepository
 import com.cornellappdev.uplift.data.repositories.PreferencesKeys
-import com.cornellappdev.uplift.util.NotificationHelper
+import com.cornellappdev.uplift.notification.NotificationHelper
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import dagger.hilt.android.AndroidEntryPoint

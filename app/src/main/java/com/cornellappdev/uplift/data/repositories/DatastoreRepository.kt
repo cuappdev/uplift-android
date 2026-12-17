@@ -44,6 +44,7 @@ object PreferencesKeys {
     val WORKOUT_REMINDERS_TOGGLE = booleanPreferencesKey("workoutRemindersToggle")
     val WORKOUT_REMINDERS_SLIDER_VALUE = intPreferencesKey("workoutRemindersSliderValue")
     val WORKOUT_REMINDERS_REMINDERS = stringSetPreferencesKey("workoutRemindersReminders")
+    val ACTIVE_ALARM_IDS = stringSetPreferencesKey("activeAlarmIds")
 }
 
 @Singleton
